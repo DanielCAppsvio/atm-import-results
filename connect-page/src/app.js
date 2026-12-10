@@ -9,6 +9,7 @@ const start = () => {
     });
     byId('restart').addEventListener('click', restart);
     const query = new URLSearchParams(location.search);
+    byId('installed-notice').hidden = !query.has(INSTALLATION_PARAM);
     PREFILLED_FIELDS.filter(field => query.has(field)).forEach(field => {
         byId(field).value = query.get(field);
     });
@@ -146,6 +147,7 @@ const redirectUri = () => `${location.origin}${location.pathname}`;
 const byId = id => document.getElementById(id);
 
 const PENDING_KEY = 'atm-ci-connect';
+const INSTALLATION_PARAM = 'installation_id';
 const STATE_BYTES = 16;
 const FIELDS = ['clientId', 'clientSecret', 'repository', 'githubToken', 'appId', 'envId'];
 const PREFILLED_FIELDS = ['appId', 'envId'];
