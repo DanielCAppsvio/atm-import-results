@@ -38,15 +38,6 @@
                     <input id="clientId" data-testid="client-id" required />
                     <label for="clientSecret">Atlassian client secret</label>
                     <input id="clientSecret" data-testid="client-secret" type="password" required />
-                    <label for="site">Jira site address</label>
-                    <input id="site" data-testid="site" placeholder="your-site.atlassian.net" required />
-                    <details>
-                        <summary data-testid="advanced">Advanced</summary>
-                        <label for="appId">App ID</label>
-                        <input id="appId" data-testid="app-id" value="c251ee22-e999-41d0-a169-ca6432b00b41" required />
-                        <label for="envId">Environment ID</label>
-                        <input id="envId" data-testid="env-id" value="5e956c99-7a64-4c04-be80-63a47d58b198" required />
-                    </details>
                     <button id="connect" data-testid="connect" type="submit">Connect</button>
                 </form>
                 <p class="small">
@@ -62,7 +53,7 @@
 
             <section id="done-view" hidden>
                 <h2>Signed in</h2>
-                <p>Signed in for <strong id="done-site"></strong>. One step is left in GitHub:</p>
+                <p>You are signed in. One step is left in GitHub:</p>
                 <ol>
                     <li>
                         Open your repository and go to <em>Settings › Secrets and variables › Actions › New repository
@@ -89,6 +80,6 @@
                 <button id="restart" data-testid="restart" type="button">Start again</button>
             </section>
         </main>
-        <script type="module" src="./app.js?v=dcf5f4ea39"></script>
+        <script type="module" src="./app.js?v=9544f73c58"></script>
     </body>
 </html>

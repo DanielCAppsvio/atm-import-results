@@ -1,6 +1,6 @@
 # Connection page
 
-A static page that connects a GitHub repository to Appsvio Test Management (ATM) without installing anything locally. The user signs in to Atlassian in the browser and the page returns one value, which holds the OAuth client, the refresh token, the address of the site and the identifiers of the app. The user stores it as the `ATM_CONNECTION` secret of the repository and the import action reads it.
+A static page that connects a GitHub repository to Appsvio Test Management (ATM) without installing anything locally. The user signs in to Atlassian in the browser and the page returns one value, which holds the OAuth client and its refresh token. The user stores it as the `ATM_CONNECTION` secret of the repository and the import action reads it.
 
 Everything runs in the browser. The page talks only to `auth.atlassian.com`; there is no backend and it needs no GitHub token.
 
@@ -26,7 +26,7 @@ GitHub Pages serves the `docs/` folder of the `main` branch of this repository, 
 ## How a customer uses it
 
 1. In the Atlassian Developer Console create an OAuth 2.0 (3LO) integration, add Appsvio Test Management to its permissions and set the callback URL to the address of the page.
-2. Open the page, enter the client ID, the client secret and the address of the Jira site, and press Connect.
+2. Open the page, enter the client ID and the client secret, and press Connect.
 3. Approve the access on the Atlassian screen. The page returns with the value to copy.
 4. In the repository add the secret `ATM_CONNECTION` with that value and use the action as the page shows.
 

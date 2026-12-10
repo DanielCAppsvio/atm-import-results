@@ -26,20 +26,20 @@ inputs:
     description: Fail the step when some tests were not imported
     default: 'false'
   connection:
-    description: The connection value created on the connection page (the ATM_CONNECTION secret). Replaces the separate connection inputs below
+    description: The value created on the connection page (the ATM_CONNECTION secret). It holds the OAuth client and its refresh token
     required: false
   site:
-    description: Address of the Jira site, such as your-site.atlassian.net (not needed with connection or cloud-id)
+    description: Address of the Jira site to import into, such as your-site.atlassian.net
     required: false
   cloud-id:
-    description: Cloud id of the Jira site (not needed with connection)
+    description: Cloud id of the Jira site, as an alternative to site
     required: false
   app-id:
-    description: Id of the ATM Forge app (not needed with connection)
-    required: false
+    description: Id of the ATM Forge app
+    default: c251ee22-e999-41d0-a169-ca6432b00b41
   env-id:
-    description: Id of the ATM Forge environment (not needed with connection)
-    required: false
+    description: Id of the ATM Forge environment
+    default: 5e956c99-7a64-4c04-be80-63a47d58b198
   client-id:
     description: Client id of the OAuth 2.0 (3LO) integration (not needed with connection)
     required: false

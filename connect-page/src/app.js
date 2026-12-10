@@ -1,5 +1,5 @@
 import { buildAuthorizeUrl, exchangeCode } from './atlassian.js';
-import { SECRET_NAME, encodeConnection, normalizeSite } from './connection.js';
+import { SECRET_NAME, encodeConnection } from './connection.js';
 
 const start = () => {
     byId('callback-url').textContent = redirectUri();
@@ -11,9 +11,6 @@ const start = () => {
     byId('copy-value').addEventListener('click', copyValue);
     const query = new URLSearchParams(location.search);
     byId('installed-notice').hidden = !query.has(INSTALLATION_PARAM);
-    PREFILLED_FIELDS.filter(field => query.has(field)).forEach(field => {
-        byId(field).value = query.get(field);
-    });
     const pending = readPending();
     if (query.has('error')) {
         showError(new Error(query.get('error_description') ?? query.get('error')));
@@ -26,13 +23,8 @@ const start = () => {
 };
 
 const beginAuthorization = form => {
-    const site = normalizeSite(form.site);
-    if (!site) {
-        showError(new Error('Enter the address of your Jira site, for example your-site.atlassian.net.'));
-        return;
-    }
     const state = randomState();
-    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ ...form, site, state }));
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ ...form, state }));
     location.assign(buildAuthorizeUrl({ clientId: form.clientId, redirectUri: redirectUri(), state }));
 };
 
@@ -45,11 +37,10 @@ const resume = async (pending, code, state) => {
     const tokens = await exchangeCode({ ...pending, code, redirectUri: redirectUri() });
     setStep('step-token', 'done');
     sessionStorage.removeItem(PENDING_KEY);
-    showDone(pending.site, encodeConnection({ ...pending, refreshToken: tokens.refreshToken }));
+    showDone(encodeConnection({ ...pending, refreshToken: tokens.refreshToken }));
 };
 
-const showDone = (site, connection) => {
-    byId('done-site').textContent = site;
+const showDone = connection => {
     byId('secret-name').textContent = SECRET_NAME;
     byId('secret-value').value = connection;
     byId('workflow-snippet').textContent = WORKFLOW_SNIPPET;
@@ -102,8 +93,7 @@ const PENDING_KEY = 'atm-ci-connect';
 const INSTALLATION_PARAM = 'installation_id';
 const STATE_BYTES = 16;
 const COPIED_LABEL_MS = 2000;
-const FIELDS = ['clientId', 'clientSecret', 'site', 'appId', 'envId'];
-const PREFILLED_FIELDS = ['site', 'appId', 'envId'];
+const FIELDS = ['clientId', 'clientSecret'];
 const VIEWS = ['form-view', 'progress-view', 'done-view', 'error-view'];
 const WORKFLOW_SNIPPET = `jobs:
   test:
@@ -119,6 +109,7 @@ const WORKFLOW_SNIPPET = `jobs:
         uses: DanielCAppsvio/atm-import-results@v1
         with:
           files: reports/junit.xml
+          site: your-site.atlassian.net
           project-id: \${{ vars.ATM_PROJECT_ID }}
           issue-type-id: \${{ vars.ATM_TEST_EXECUTION_ISSUE_TYPE_ID }}
           connection: \${{ secrets.${SECRET_NAME} }}`;

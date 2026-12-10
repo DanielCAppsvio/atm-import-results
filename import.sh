@@ -22,7 +22,7 @@ if [ -z "${ATM_CLOUD_ID:-}" ] && [ -n "${ATM_SITE:-}" ]; then
 fi
 for name in ATM_CLOUD_ID ATM_APP_ID ATM_ENV_ID ATM_CLIENT_ID ATM_CLIENT_SECRET ATM_REFRESH_TOKEN; do
     if [ -z "${!name:-}" ]; then
-        echo "::error::$name is missing. Pass the connection input, or every separate connection input."
+        echo "::error::$name is missing. The action needs the connection and the site inputs."
         exit 1
     fi
 done

@@ -35,6 +35,7 @@ jobs:
         uses: DanielCAppsvio/atm-import-results@v1
         with:
           files: reports/junit.xml
+          site: your-site.atlassian.net
           project-id: ${{ vars.ATM_PROJECT_ID }}
           issue-type-id: ${{ vars.ATM_TEST_EXECUTION_ISSUE_TYPE_ID }}
           connection: ${{ secrets.ATM_CONNECTION }}
@@ -48,6 +49,7 @@ For each report the action creates an import in ATM, uploads the file, starts th
 | --- | --- | --- |
 | `files` | yes | JUnit XML report files, separated by spaces or new lines |
 | `connection` | yes | The value from the connection page, stored as a secret |
+| `site` | yes | Address of the Jira site to import into, such as `your-site.atlassian.net` (or pass `cloud-id`) |
 | `test-execution-key` | no | Test execution to import into. Leave empty to create one per run |
 | `project-id`, `issue-type-id` | when creating | Numeric ids of the Jira project and of the test execution work type |
 | `summary` | no | Summary of the created test execution |
@@ -55,7 +57,7 @@ For each report the action creates an import in ATM, uploads the file, starts th
 | `create-missing-test-cases` | no | Create Generic test cases for tests without a work item key (default `false`) |
 | `fail-on-not-imported` | no | Fail the step when some tests were not imported (default `false`) |
 
-Instead of `connection` you can pass its parts separately: `site` (or `cloud-id`), `app-id`, `env-id`, `client-id`, `client-secret` and `refresh-token`.
+Instead of `connection` you can pass its parts separately: `client-id`, `client-secret` and `refresh-token`. `app-id` and `env-id` default to the production ATM app; set them only for another environment.
 
 ### How the refresh token is kept
 
