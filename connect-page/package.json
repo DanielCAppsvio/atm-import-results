@@ -1,9 +1,9 @@
 {
-    "name": "atm-ci-connect",
+    "name": "atm-connect-page",
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "esbuild src/app.js --bundle --format=esm --target=es2022 --minify --outfile=docs/app.js",
+        "build": "esbuild src/app.js --bundle --format=esm --target=es2022 --minify --outfile=../docs/app.js",
         "dev": "node scripts/dev-server.mjs",
         "test": "node --test"
     },

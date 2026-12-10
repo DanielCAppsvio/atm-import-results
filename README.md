@@ -1,49 +1,76 @@
-# ATM CI connect
+# ATM import results
 
-A static page that connects a GitHub repository to Appsvio Test Management (ATM) without installing anything locally. The user signs in to Atlassian in the browser and the page stores the OAuth credentials, including the refresh token, as secrets and variables of the repository. The ATM import action then works as usual.
+A GitHub Action that imports JUnit XML test results into a test execution of **Appsvio Test Management (ATM)** for Jira, and a page that connects a repository to ATM without installing anything locally.
 
-Everything runs in the browser. The page talks only to `auth.atlassian.com`, `api.atlassian.com` and `api.github.com`; there is no backend.
+## Connect a repository
 
-## What the page writes
+Open the [connection page](https://danielcappsvio.github.io/atm-import-results/) (ATM links to it from Jira admin settings › CI/CD integration). It signs you in to Atlassian in the browser and stores everything the action needs in the repository:
 
-| Kind | Name | Value |
-| --- | --- | --- |
-| Secret | `ATM_CLIENT_ID`, `ATM_CLIENT_SECRET` | the OAuth 2.0 (3LO) integration |
-| Secret | `ATM_REFRESH_TOKEN` | obtained from Atlassian after the user approves |
-| Secret | `GH_SECRETS_TOKEN` | the GitHub token typed on the page; the action uses it to store the rotated refresh token |
-| Variable | `ATM_CLOUD_ID` | the Jira site of the login, read from Atlassian |
-| Variable | `ATM_APP_ID`, `ATM_ENV_ID` | from the Advanced section, production by default |
+| Kind | Name |
+| --- | --- |
+| Secret | `ATM_CLIENT_ID`, `ATM_CLIENT_SECRET`, `ATM_REFRESH_TOKEN`, `GH_SECRETS_TOKEN` |
+| Variable | `ATM_CLOUD_ID`, `ATM_APP_ID`, `ATM_ENV_ID` |
 
-## Run locally
+Before you start:
 
-```bash
-npm install
-npm run build
-npm run dev
+1. In the [Atlassian Developer Console](https://developer.atlassian.com/console/myapps/) create an OAuth 2.0 (3LO) integration, add Appsvio Test Management to its permissions and set the callback URL to the address of the connection page.
+2. In GitHub create a fine-grained token for the repository with **Secrets** and **Variables** set to read and write.
+
+The page runs entirely in the browser and talks only to Atlassian and GitHub. Its source is in [`connect-page/`](connect-page/README.md).
+
+## Use the action
+
+```yaml
+concurrency:
+  group: atm-results-import
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # ... run the tests so that they write JUnit XML reports ...
+
+      - name: Upload results to ATM
+        if: always()
+        uses: DanielCAppsvio/atm-import-results@v1
+        with:
+          files: reports/junit.xml
+          project-id: ${{ vars.ATM_PROJECT_ID }}
+          issue-type-id: ${{ vars.ATM_TEST_EXECUTION_ISSUE_TYPE_ID }}
+          cloud-id: ${{ vars.ATM_CLOUD_ID }}
+          app-id: ${{ vars.ATM_APP_ID }}
+          env-id: ${{ vars.ATM_ENV_ID }}
+          client-id: ${{ secrets.ATM_CLIENT_ID }}
+          client-secret: ${{ secrets.ATM_CLIENT_SECRET }}
+          refresh-token: ${{ secrets.ATM_REFRESH_TOKEN }}
+          secrets-token: ${{ secrets.GH_SECRETS_TOKEN }}
 ```
 
-Open `http://localhost:8765/callback`. That URL must be the callback URL of the OAuth integration.
+For each report the action creates an import in ATM, uploads the file, starts the import, waits for the result and writes a table to the job summary. The runner needs Node.js 22.12 or newer (add `actions/setup-node` before the step when the runner has an older one) and the GitHub CLI, which GitHub-hosted runners include.
 
-`npm test` checks that libsodium can open the secrets the page encrypts for GitHub.
+### Inputs
 
-## Publish on GitHub Pages
+| Input | Required | Description |
+| --- | --- | --- |
+| `files` | yes | JUnit XML report files, separated by spaces or new lines |
+| `test-execution-key` | no | Test execution to import into. Leave empty to create one per run |
+| `project-id`, `issue-type-id` | when creating | Numeric ids of the Jira project and of the test execution work type |
+| `summary` | no | Summary of the created test execution |
+| `add-missing-test-cases` | no | Add test cases the test execution does not contain yet (default `true`) |
+| `create-missing-test-cases` | no | Create Generic test cases for tests without a work item key (default `false`) |
+| `fail-on-not-imported` | no | Fail the step when some tests were not imported (default `false`) |
+| `cloud-id`, `app-id`, `env-id` | yes | Jira site, ATM app and ATM environment |
+| `client-id`, `client-secret`, `refresh-token` | yes | The OAuth 2.0 (3LO) integration and its refresh token |
+| `secrets-token` | no | GitHub token allowed to write repository secrets, used to store the rotated refresh token |
+| `refresh-token-secret-name` | no | Secret that holds the refresh token (default `ATM_REFRESH_TOKEN`) |
 
-1. Create a public repository (GitHub Pages needs a public repository on the free plan) and push this project to it.
-2. In the repository open Settings, Pages, choose **Deploy from a branch**, branch `main`, folder `/docs`, and save.
-3. After a minute the page is served at `https://OWNER.github.io/REPOSITORY/`. The page prints its own address as the callback URL to register.
-4. Optional: point a custom domain at it in the same settings screen.
+### Refresh token rotation
 
-`docs/app.js` is the built bundle and is committed, so Pages needs no build step. Run `npm run build` after changing anything in `src/`.
+Atlassian returns a new refresh token on every use and the old one stops working. The action stores the new token back into the `ATM_REFRESH_TOKEN` secret with `secrets-token`. Keep the `concurrency` group so that two runs never refresh at the same time, and use one refresh token per repository.
 
-## How a customer uses it
+## Repository layout
 
-1. In the Atlassian Developer Console create an OAuth 2.0 (3LO) integration, add Appsvio Test Management to its permissions and set the callback URL to the address of the page.
-2. In GitHub create a fine-grained token for the repository with **Secrets** and **Variables** set to read and write.
-3. Open the page, enter the client ID, client secret, repository and token, and press Connect.
-4. Approve the access on the Atlassian screen. The page returns, stores the secrets and variables and shows the workflow step to add.
-
-## Security notes
-
-- The client secret and the GitHub token are kept in `sessionStorage` of the tab only while the browser is redirected to Atlassian and back, and are removed when the flow ends or fails.
-- A Content Security Policy limits scripts to this origin and network calls to the three hosts above.
-- The refresh token is never displayed.
+- `action.yml`, `import.sh`, `atm.mjs` – the action; `atm.mjs` is a bundled build of the ATM CLI.
+- `docs/` – the published connection page.
+- `connect-page/` – sources, build and tests of the connection page.

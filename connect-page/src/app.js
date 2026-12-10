@@ -152,7 +152,7 @@ const PREFILLED_FIELDS = ['appId', 'envId'];
 const VIEWS = ['form-view', 'progress-view', 'site-view', 'done-view', 'error-view'];
 const WORKFLOW_SNIPPET = `- name: Upload results to ATM
   if: always()
-  uses: appsvio/atm-import-results@v1
+  uses: DanielCAppsvio/atm-import-results@v1
   with:
     files: reports/junit.xml
     project-id: \${{ vars.ATM_PROJECT_ID }}

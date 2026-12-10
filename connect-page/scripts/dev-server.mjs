@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const PUBLIC_DIR = fileURLToPath(new URL('../docs', import.meta.url));
+const PUBLIC_DIR = fileURLToPath(new URL('../../docs', import.meta.url));
 const PORT = 8765;
 const CONTENT_TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css' };
 const PAGE_PATHS = ['/', '/callback'];

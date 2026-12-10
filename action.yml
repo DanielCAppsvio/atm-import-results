@@ -1,0 +1,74 @@
+name: ATM import results
+description: Import JUnit XML test results into an Appsvio Test Management (ATM) test execution
+inputs:
+  files:
+    description: JUnit XML report files, separated by spaces or new lines
+    required: true
+  test-execution-key:
+    description: Key of the test execution to import into. Leave empty to create one (needs project-id and issue-type-id)
+    required: false
+  project-id:
+    description: Numeric id of the Jira project in which a test execution is created
+    required: false
+  issue-type-id:
+    description: Numeric id of the test execution work type
+    required: false
+  summary:
+    description: Summary of the created test execution
+    required: false
+  add-missing-test-cases:
+    description: Add test cases that the test execution does not contain yet
+    default: 'true'
+  create-missing-test-cases:
+    description: Create Generic test cases for tests without a work item key (remembered by class and test name)
+    default: 'false'
+  fail-on-not-imported:
+    description: Fail the step when some tests were not imported
+    default: 'false'
+  cloud-id:
+    description: Cloud id of the Jira site
+    required: true
+  app-id:
+    description: Id of the ATM Forge app
+    required: true
+  env-id:
+    description: Id of the ATM Forge environment
+    required: true
+  client-id:
+    description: Client id of the OAuth 2.0 (3LO) integration
+    required: true
+  client-secret:
+    description: Client secret of the OAuth 2.0 (3LO) integration
+    required: true
+  refresh-token:
+    description: Refresh token of the OAuth 2.0 (3LO) integration
+    required: true
+  secrets-token:
+    description: GitHub token allowed to write repository secrets. Atlassian rotates the refresh token on every use and this token stores the new one
+    required: false
+  refresh-token-secret-name:
+    description: Name of the repository secret that holds the refresh token
+    default: ATM_REFRESH_TOKEN
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        INPUT_FILES: ${{ inputs.files }}
+        INPUT_TEST_EXECUTION_KEY: ${{ inputs.test-execution-key }}
+        INPUT_PROJECT_ID: ${{ inputs.project-id }}
+        INPUT_ISSUE_TYPE_ID: ${{ inputs.issue-type-id }}
+        INPUT_SUMMARY: ${{ inputs.summary }}
+        INPUT_ADD_MISSING_TEST_CASES: ${{ inputs.add-missing-test-cases }}
+        INPUT_CREATE_MISSING_TEST_CASES: ${{ inputs.create-missing-test-cases }}
+        INPUT_FAIL_ON_NOT_IMPORTED: ${{ inputs.fail-on-not-imported }}
+        INPUT_REFRESH_TOKEN_SECRET_NAME: ${{ inputs.refresh-token-secret-name }}
+        ATM_CLOUD_ID: ${{ inputs.cloud-id }}
+        ATM_APP_ID: ${{ inputs.app-id }}
+        ATM_ENV_ID: ${{ inputs.env-id }}
+        ATM_CLIENT_ID: ${{ inputs.client-id }}
+        ATM_CLIENT_SECRET: ${{ inputs.client-secret }}
+        ATM_REFRESH_TOKEN: ${{ inputs.refresh-token }}
+        GH_TOKEN: ${{ inputs.secrets-token }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: ${{ github.action_path }}/import.sh
