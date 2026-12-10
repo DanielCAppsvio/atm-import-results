@@ -4,9 +4,7 @@ A GitHub Action that imports JUnit XML test results into a test execution of **A
 
 ## Connect a repository
 
-**Install the app (recommended).** Open [ATM Import Results](https://github.com/apps/atm-import-results) and press **Install**, then choose the repository. GitHub takes you to the connection page, and does so again whenever you change the repositories of the installation. The app stays listed in the repository under Settings › Integrations › GitHub Apps. The app only has read access to repository metadata; it cannot read your code or your secrets.
-
-**Or open the connection page directly:** <https://danielcappsvio.github.io/atm-import-results/>. Installing the app is optional; the page works the same without it.
+Open the connection page: <https://danielcappsvio.github.io/atm-import-results/>.
 
 The connection page signs you in to Atlassian in the browser and gives you one value. Store it in the repository as the secret `ATM_CONNECTION` (Settings › Secrets and variables › Actions › New repository secret). No GitHub token is needed.
 

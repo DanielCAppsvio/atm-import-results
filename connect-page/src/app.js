@@ -10,7 +10,6 @@ const start = () => {
     byId('restart').addEventListener('click', restart);
     byId('copy-value').addEventListener('click', copyValue);
     const query = new URLSearchParams(location.search);
-    byId('installed-notice').hidden = !query.has(INSTALLATION_PARAM);
     const pending = readPending();
     if (query.has('error')) {
         showError(new Error(query.get('error_description') ?? query.get('error')));
@@ -90,7 +89,6 @@ const redirectUri = () => `${location.origin}${location.pathname}`;
 const byId = id => document.getElementById(id);
 
 const PENDING_KEY = 'atm-ci-connect';
-const INSTALLATION_PARAM = 'installation_id';
 const STATE_BYTES = 16;
 const COPIED_LABEL_MS = 2000;
 const FIELDS = ['clientId', 'clientSecret'];
