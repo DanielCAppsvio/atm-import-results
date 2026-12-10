@@ -4,7 +4,7 @@ A GitHub Action that imports JUnit XML test results into a test execution of **A
 
 ## Connect a repository
 
-Open the [connection page](https://danielcappsvio.github.io/atm-import-results/) (ATM links to it from Jira admin settings › CI/CD integration). It signs you in to Atlassian in the browser and stores everything the action needs in the repository:
+Open the [connection page](https://danielcappsvio.github.io/atm-import-results/). It signs you in to Atlassian in the browser and stores everything the action needs in the repository:
 
 | Kind | Name |
 | --- | --- |
