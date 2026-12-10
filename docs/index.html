@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="referrer" content="no-referrer" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://auth.atlassian.com https://api.atlassian.com https://api.github.com; base-uri 'none'; form-action 'none'"
+        />
+        <title>Connect GitHub Actions to Appsvio Test Management</title>
+        <link rel="stylesheet" href="./styles.css" />
+    </head>
+    <body>
+        <main>
+            <h1>Connect GitHub Actions to Appsvio Test Management</h1>
+            <p class="lead">
+                Sign in to Atlassian once and this page stores everything the import step needs as secrets and variables of
+                your repository. Nothing is installed on your computer.
+            </p>
+
+            <section id="form-view" hidden>
+                <div class="note">
+                    <strong>Before you start</strong>
+                    <ol>
+                        <li>
+                            Create an OAuth 2.0 (3LO) integration in the Atlassian Developer Console and add Appsvio Test
+                            Management to its permissions.
+                        </li>
+                        <li>Set its callback URL to <code id="callback-url"></code></li>
+                        <li>
+                            Create a fine-grained GitHub token for the repository with <em>Secrets</em> and
+                            <em>Variables</em> set to read and write.
+                        </li>
+                    </ol>
+                </div>
+                <form id="connect-form" autocomplete="off">
+                    <label for="clientId">Atlassian client ID</label>
+                    <input id="clientId" data-testid="client-id" required />
+                    <label for="clientSecret">Atlassian client secret</label>
+                    <input id="clientSecret" data-testid="client-secret" type="password" required />
+                    <label for="repository">GitHub repository</label>
+                    <input id="repository" data-testid="repository" placeholder="owner/name" required />
+                    <label for="githubToken">GitHub token</label>
+                    <input id="githubToken" data-testid="github-token" type="password" required />
+                    <details>
+                        <summary data-testid="advanced">Advanced</summary>
+                        <label for="appId">App ID</label>
+                        <input id="appId" data-testid="app-id" value="c251ee22-e999-41d0-a169-ca6432b00b41" required />
+                        <label for="envId">Environment ID</label>
+                        <input id="envId" data-testid="env-id" value="5e956c99-7a64-4c04-be80-63a47d58b198" required />
+                    </details>
+                    <button id="connect" data-testid="connect" type="submit">Connect</button>
+                </form>
+                <p class="small">
+                    The secrets you type stay in this browser tab. They are sent only to Atlassian (to sign in) and to
+                    GitHub (to store them in your repository).
+                </p>
+            </section>
+
+            <section id="progress-view" hidden>
+                <ul class="steps">
+                    <li id="step-token" data-state="pending">Exchange the Atlassian approval for a refresh token</li>
+                    <li id="step-site" data-state="pending">Find the Jira site</li>
+                    <li id="step-save" data-state="pending">Store secrets and variables in the repository</li>
+                </ul>
+            </section>
+
+            <section id="site-view" hidden>
+                <form id="site-form">
+                    <label for="site-select">This login can reach several sites. Choose the one to import into.</label>
+                    <select id="site-select" data-testid="site-select"></select>
+                    <button data-testid="choose-site" type="submit">Continue</button>
+                </form>
+            </section>
+
+            <section id="done-view" hidden>
+                <h2>Connected</h2>
+                <dl>
+                    <dt>Repository</dt>
+                    <dd id="done-target"></dd>
+                    <dt>Jira site</dt>
+                    <dd id="done-site"></dd>
+                    <dt>Secrets stored</dt>
+                    <dd id="done-secrets"></dd>
+                    <dt>Variables stored</dt>
+                    <dd id="done-variables"></dd>
+                </dl>
+                <p>Add this step to your workflow:</p>
+                <pre id="workflow-snippet"></pre>
+            </section>
+
+            <section id="error-view" hidden>
+                <h2>Something went wrong</h2>
+                <p id="error-message"></p>
+                <button id="restart" data-testid="restart" type="button">Start again</button>
+            </section>
+        </main>
+        <script type="module" src="./app.js"></script>
+    </body>
+</html>
