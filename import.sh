@@ -14,6 +14,12 @@ if [ -n "${INPUT_CONNECTION:-}" ]; then
     # shellcheck disable=SC1091
     source "$work_dir/connection.env"
 fi
+if [ -z "${ATM_CLOUD_ID:-}" ] && [ -n "${ATM_SITE:-}" ]; then
+    if ! ATM_CLOUD_ID="$(curl -fsS "https://$ATM_SITE/_edge/tenant_info" | node -pe 'JSON.parse(require("fs").readFileSync(0, "utf8")).cloudId')" || [ -z "$ATM_CLOUD_ID" ] || [ "$ATM_CLOUD_ID" = "undefined" ]; then
+        echo "::error::Cannot find the Jira site $ATM_SITE. Check the site address used on the connection page."
+        exit 1
+    fi
+fi
 for name in ATM_CLOUD_ID ATM_APP_ID ATM_ENV_ID ATM_CLIENT_ID ATM_CLIENT_SECRET ATM_REFRESH_TOKEN; do
     if [ -z "${!name:-}" ]; then
         echo "::error::$name is missing. Pass the connection input, or every separate connection input."

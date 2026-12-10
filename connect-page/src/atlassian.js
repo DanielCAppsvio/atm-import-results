@@ -40,18 +40,8 @@ export const exchangeCode = async ({ clientId, clientSecret, code, redirectUri }
     if (!body.refresh_token) {
         throw new Error('Atlassian returned no refresh token. The integration must allow the offline_access scope.');
     }
-    return { accessToken: body.access_token, refreshToken: body.refresh_token };
-};
-
-export const listSites = async (accessToken, fetchFn = fetch) => {
-    const response = await fetchFn(SITES_URL, { headers: { Authorization: `Bearer ${accessToken}` } });
-    if (!response.ok) {
-        throw new Error(`Could not read the Jira sites of this login (${response.status}).`);
-    }
-    const sites = await response.json();
-    return sites.map(({ id, name, url }) => ({ id, name, url }));
+    return { refreshToken: body.refresh_token };
 };
 
 const AUTHORIZE_URL = 'https://auth.atlassian.com/authorize';
 const TOKEN_URL = 'https://auth.atlassian.com/oauth/token';
-const SITES_URL = 'https://api.atlassian.com/oauth/token/accessible-resources';

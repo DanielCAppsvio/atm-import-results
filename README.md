@@ -55,7 +55,7 @@ For each report the action creates an import in ATM, uploads the file, starts th
 | `create-missing-test-cases` | no | Create Generic test cases for tests without a work item key (default `false`) |
 | `fail-on-not-imported` | no | Fail the step when some tests were not imported (default `false`) |
 
-Instead of `connection` you can pass its parts separately: `cloud-id`, `app-id`, `env-id`, `client-id`, `client-secret` and `refresh-token`.
+Instead of `connection` you can pass its parts separately: `site` (or `cloud-id`), `app-id`, `env-id`, `client-id`, `client-secret` and `refresh-token`.
 
 ### How the refresh token is kept
 

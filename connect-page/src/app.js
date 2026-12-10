@@ -1,5 +1,5 @@
-import { buildAuthorizeUrl, exchangeCode, listSites } from './atlassian.js';
-import { SECRET_NAME, encodeConnection } from './connection.js';
+import { buildAuthorizeUrl, exchangeCode } from './atlassian.js';
+import { SECRET_NAME, encodeConnection, normalizeSite } from './connection.js';
 
 const start = () => {
     byId('callback-url').textContent = redirectUri();
@@ -26,9 +26,13 @@ const start = () => {
 };
 
 const beginAuthorization = form => {
+    const site = normalizeSite(form.site);
+    if (!site) {
+        showError(new Error('Enter the address of your Jira site, for example your-site.atlassian.net.'));
+        return;
+    }
     const state = randomState();
-    const cloudId = new URLSearchParams(location.search).get('cloudId') ?? undefined;
-    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ ...form, state, cloudId }));
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ ...form, site, state }));
     location.assign(buildAuthorizeUrl({ clientId: form.clientId, redirectUri: redirectUri(), state }));
 };
 
@@ -40,46 +44,12 @@ const resume = async (pending, code, state) => {
     setStep('step-token', 'active');
     const tokens = await exchangeCode({ ...pending, code, redirectUri: redirectUri() });
     setStep('step-token', 'done');
-    setStep('step-site', 'active');
-    const sites = await listSites(tokens.accessToken);
-    if (sites.length === 0) {
-        throw new Error('This Atlassian login has no site with the app connected to the integration.');
-    }
-    const site = await resolveSite(sites, pending.cloudId);
-    setStep('step-site', 'done');
     sessionStorage.removeItem(PENDING_KEY);
-    showDone(site, encodeConnection({ ...pending, refreshToken: tokens.refreshToken, cloudId: site.id }));
+    showDone(pending.site, encodeConnection({ ...pending, refreshToken: tokens.refreshToken }));
 };
-
-const resolveSite = (sites, expectedCloudId) => {
-    if (expectedCloudId) {
-        const expected = sites.find(site => site.id === expectedCloudId);
-        if (!expected) {
-            throw new Error('This Atlassian login cannot reach the site this page was opened from.');
-        }
-        return expected;
-    }
-    return sites.length === 1 ? sites[0] : chooseSite(sites);
-};
-
-const chooseSite = sites =>
-    new Promise(resolve => {
-        const select = byId('site-select');
-        select.replaceChildren(...sites.map(site => new Option(`${site.name} (${site.url})`, site.id)));
-        byId('site-form').addEventListener(
-            'submit',
-            event => {
-                event.preventDefault();
-                show('progress-view');
-                resolve(sites.find(site => site.id === select.value));
-            },
-            { once: true }
-        );
-        show('site-view');
-    });
 
 const showDone = (site, connection) => {
-    byId('done-site').textContent = site.url;
+    byId('done-site').textContent = site;
     byId('secret-name').textContent = SECRET_NAME;
     byId('secret-value').value = connection;
     byId('workflow-snippet').textContent = WORKFLOW_SNIPPET;
@@ -132,9 +102,9 @@ const PENDING_KEY = 'atm-ci-connect';
 const INSTALLATION_PARAM = 'installation_id';
 const STATE_BYTES = 16;
 const COPIED_LABEL_MS = 2000;
-const FIELDS = ['clientId', 'clientSecret', 'appId', 'envId'];
-const PREFILLED_FIELDS = ['appId', 'envId'];
-const VIEWS = ['form-view', 'progress-view', 'site-view', 'done-view', 'error-view'];
+const FIELDS = ['clientId', 'clientSecret', 'site', 'appId', 'envId'];
+const PREFILLED_FIELDS = ['site', 'appId', 'envId'];
+const VIEWS = ['form-view', 'progress-view', 'done-view', 'error-view'];
 const WORKFLOW_SNIPPET = `jobs:
   test:
     runs-on: ubuntu-latest

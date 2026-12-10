@@ -6,7 +6,7 @@
         <meta name="referrer" content="no-referrer" />
         <meta
             http-equiv="Content-Security-Policy"
-            content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://auth.atlassian.com https://api.atlassian.com; base-uri 'none'; form-action 'none'"
+            content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://auth.atlassian.com; base-uri 'none'; form-action 'none'"
         />
         <title>Connect GitHub Actions to Appsvio Test Management</title>
         <link rel="stylesheet" href="./styles.css" />
@@ -38,6 +38,8 @@
                     <input id="clientId" data-testid="client-id" required />
                     <label for="clientSecret">Atlassian client secret</label>
                     <input id="clientSecret" data-testid="client-secret" type="password" required />
+                    <label for="site">Jira site address</label>
+                    <input id="site" data-testid="site" placeholder="your-site.atlassian.net" required />
                     <details>
                         <summary data-testid="advanced">Advanced</summary>
                         <label for="appId">App ID</label>
@@ -55,21 +57,12 @@
             <section id="progress-view" hidden>
                 <ul class="steps">
                     <li id="step-token" data-state="pending">Exchange the Atlassian approval for a refresh token</li>
-                    <li id="step-site" data-state="pending">Find the Jira site</li>
                 </ul>
-            </section>
-
-            <section id="site-view" hidden>
-                <form id="site-form">
-                    <label for="site-select">This login can reach several sites. Choose the one to import into.</label>
-                    <select id="site-select" data-testid="site-select"></select>
-                    <button data-testid="choose-site" type="submit">Continue</button>
-                </form>
             </section>
 
             <section id="done-view" hidden>
                 <h2>Signed in</h2>
-                <p>Connected to <strong id="done-site"></strong>. One step is left in GitHub:</p>
+                <p>Signed in for <strong id="done-site"></strong>. One step is left in GitHub:</p>
                 <ol>
                     <li>
                         Open your repository and go to <em>Settings › Secrets and variables › Actions › New repository

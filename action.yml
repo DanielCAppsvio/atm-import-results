@@ -28,6 +28,9 @@ inputs:
   connection:
     description: The connection value created on the connection page (the ATM_CONNECTION secret). Replaces the separate connection inputs below
     required: false
+  site:
+    description: Address of the Jira site, such as your-site.atlassian.net (not needed with connection or cloud-id)
+    required: false
   cloud-id:
     description: Cloud id of the Jira site (not needed with connection)
     required: false
@@ -61,6 +64,7 @@ runs:
         INPUT_CREATE_MISSING_TEST_CASES: ${{ inputs.create-missing-test-cases }}
         INPUT_FAIL_ON_NOT_IMPORTED: ${{ inputs.fail-on-not-imported }}
         INPUT_CONNECTION: ${{ inputs.connection }}
+        ATM_SITE: ${{ inputs.site }}
         ATM_CLOUD_ID: ${{ inputs.cloud-id }}
         ATM_APP_ID: ${{ inputs.app-id }}
         ATM_ENV_ID: ${{ inputs.env-id }}

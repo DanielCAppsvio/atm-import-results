@@ -35,15 +35,17 @@ export const openState = ({ clientSecret, seedToken, state }) => {
 
 export const parseConnection = value => {
     const connection = JSON.parse(Buffer.from(value.trim(), 'base64').toString('utf8'));
-    const missing = Object.keys(CONNECTION_VARIABLES).filter(field => !connection[field]);
-    if (missing.length > 0) {
-        throw new Error(`The connection value has no ${missing.join(', ')}. Create it again on the connection page.`);
+    const missing = REQUIRED_CONNECTION_FIELDS.filter(field => !connection[field]);
+    if (missing.length > 0 || !(connection.site || connection.cloudId)) {
+        const names = [...missing, ...(connection.site || connection.cloudId ? [] : ['site'])].join(', ');
+        throw new Error(`The connection value has no ${names}. Create it again on the connection page.`);
     }
     return connection;
 };
 
 export const connectionExports = connection =>
     Object.entries(CONNECTION_VARIABLES)
+        .filter(([field]) => connection[field])
         .map(([field, variable]) => `export ${variable}=${shellQuote(String(connection[field]))}`)
         .join('\n');
 
@@ -98,10 +100,12 @@ const CIPHER = 'aes-256-gcm';
 const KEY_BYTES = 32;
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
+const REQUIRED_CONNECTION_FIELDS = ['clientId', 'clientSecret', 'refreshToken', 'appId', 'envId'];
 const CONNECTION_VARIABLES = {
     clientId: 'ATM_CLIENT_ID',
     clientSecret: 'ATM_CLIENT_SECRET',
     refreshToken: 'ATM_REFRESH_TOKEN',
+    site: 'ATM_SITE',
     cloudId: 'ATM_CLOUD_ID',
     appId: 'ATM_APP_ID',
     envId: 'ATM_ENV_ID',
