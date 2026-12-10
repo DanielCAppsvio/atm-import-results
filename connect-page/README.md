@@ -21,7 +21,7 @@ Open `http://localhost:8765/callback`. That URL must be the callback URL of the 
 
 GitHub Pages serves the `docs/` folder of the `main` branch of this repository, so the page is at `https://OWNER.github.io/atm-import-results/`. The page prints its own address as the callback URL to register.
 
-`docs/app.js` is the built bundle and is committed, so Pages needs no build step. Run `npm run build` in `connect-page/` after changing anything in `connect-page/src/`.
+`docs/app.js` is the built bundle and is committed, so Pages needs no build step. The build also stamps `docs/index.html` with a hash of the script and the stylesheet, because GitHub Pages lets browsers cache them for ten minutes and a stale script next to a new page breaks the flow. Run `npm run build` in `connect-page/` after changing anything in `connect-page/src/`.
 
 ## How a customer uses it
 

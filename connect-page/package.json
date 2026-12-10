@@ -3,7 +3,7 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "build": "esbuild src/app.js --bundle --format=esm --target=es2022 --minify --outfile=../docs/app.js",
+        "build": "esbuild src/app.js --bundle --format=esm --target=es2022 --minify --outfile=../docs/app.js && node scripts/stamp.mjs",
         "dev": "node scripts/dev-server.mjs",
         "test": "node --test test/connection.test.mjs"
     },
