@@ -1,18 +1,8 @@
 # Connection page
 
-A static page that connects a GitHub repository to Appsvio Test Management (ATM) without installing anything locally. The user signs in to Atlassian in the browser and the page stores the OAuth credentials, including the refresh token, as secrets and variables of the repository. The ATM import action then works as usual.
+A static page that connects a GitHub repository to Appsvio Test Management (ATM) without installing anything locally. The user signs in to Atlassian in the browser and the page returns one value, which holds the OAuth client, the refresh token and the identifiers of the site and the app. The user stores it as the `ATM_CONNECTION` secret of the repository and the import action reads it.
 
-Everything runs in the browser. The page talks only to `auth.atlassian.com`, `api.atlassian.com` and `api.github.com`; there is no backend.
-
-## What the page writes
-
-| Kind | Name | Value |
-| --- | --- | --- |
-| Secret | `ATM_CLIENT_ID`, `ATM_CLIENT_SECRET` | the OAuth 2.0 (3LO) integration |
-| Secret | `ATM_REFRESH_TOKEN` | obtained from Atlassian after the user approves |
-| Secret | `GH_SECRETS_TOKEN` | the GitHub token typed on the page; the action uses it to store the rotated refresh token |
-| Variable | `ATM_CLOUD_ID` | the Jira site of the login, read from Atlassian |
-| Variable | `ATM_APP_ID`, `ATM_ENV_ID` | from the Advanced section, production by default |
+Everything runs in the browser. The page talks only to `auth.atlassian.com` and `api.atlassian.com`; there is no backend and it needs no GitHub token.
 
 ## Run locally
 
@@ -25,7 +15,7 @@ npm run dev
 
 Open `http://localhost:8765/callback`. That URL must be the callback URL of the OAuth integration.
 
-`npm test` checks that libsodium can open the secrets the page encrypts for GitHub.
+`npm test` checks that the action can read the connection value the page creates.
 
 ## Publishing
 
@@ -36,12 +26,12 @@ GitHub Pages serves the `docs/` folder of the `main` branch of this repository, 
 ## How a customer uses it
 
 1. In the Atlassian Developer Console create an OAuth 2.0 (3LO) integration, add Appsvio Test Management to its permissions and set the callback URL to the address of the page.
-2. In GitHub create a fine-grained token for the repository with **Secrets** and **Variables** set to read and write.
-3. Open the page, enter the client ID, client secret, repository and token, and press Connect.
-4. Approve the access on the Atlassian screen. The page returns, stores the secrets and variables and shows the workflow step to add.
+2. Open the page, enter the client ID and client secret, and press Connect.
+3. Approve the access on the Atlassian screen. The page returns with the value to copy.
+4. In the repository add the secret `ATM_CONNECTION` with that value and use the action as the page shows.
 
 ## Security notes
 
-- The client secret and the GitHub token are kept in `sessionStorage` of the tab only while the browser is redirected to Atlassian and back, and are removed when the flow ends or fails.
-- A Content Security Policy limits scripts to this origin and network calls to the three hosts above.
-- The refresh token is never displayed.
+- The client secret is kept in `sessionStorage` of the tab only while the browser is redirected to Atlassian and back, and is removed when the flow ends or fails.
+- A Content Security Policy limits scripts to this origin and network calls to the two Atlassian hosts.
+- The connection value is shown only as a masked field with a copy button and is not stored by the page.

@@ -5,14 +5,9 @@
     "scripts": {
         "build": "esbuild src/app.js --bundle --format=esm --target=es2022 --minify --outfile=../docs/app.js",
         "dev": "node scripts/dev-server.mjs",
-        "test": "node --test"
-    },
-    "dependencies": {
-        "blakejs": "^1.2.1",
-        "tweetnacl": "^1.0.3"
+        "test": "node --test test/connection.test.mjs"
     },
     "devDependencies": {
-        "esbuild": "^0.25.0",
-        "libsodium-wrappers": "^0.7.15"
+        "esbuild": "^0.25.0"
     }
 }

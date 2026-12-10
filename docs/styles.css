@@ -143,3 +143,12 @@ dd {
     background: #ffeceb;
     border-radius: 6px;
 }
+.secret {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.secret button {
+    margin-top: 0;
+    white-space: nowrap;
+}

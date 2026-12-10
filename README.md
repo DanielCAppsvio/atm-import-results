@@ -8,19 +8,11 @@ A GitHub Action that imports JUnit XML test results into a test execution of **A
 
 **Or open the connection page directly:** <https://danielcappsvio.github.io/atm-import-results/>. Installing the app is optional; the page works the same without it.
 
-The connection page signs you in to Atlassian in the browser and stores everything the action needs in the repository:
+The connection page signs you in to Atlassian in the browser and gives you one value. Store it in the repository as the secret `ATM_CONNECTION` (Settings › Secrets and variables › Actions › New repository secret). No GitHub token is needed.
 
-| Kind | Name |
-| --- | --- |
-| Secret | `ATM_CLIENT_ID`, `ATM_CLIENT_SECRET`, `ATM_REFRESH_TOKEN`, `GH_SECRETS_TOKEN` |
-| Variable | `ATM_CLOUD_ID`, `ATM_APP_ID`, `ATM_ENV_ID` |
+Before you start, create an OAuth 2.0 (3LO) integration in the [Atlassian Developer Console](https://developer.atlassian.com/console/myapps/), add Appsvio Test Management to its permissions and set the callback URL to the address of the connection page.
 
-Before you start:
-
-1. In the [Atlassian Developer Console](https://developer.atlassian.com/console/myapps/) create an OAuth 2.0 (3LO) integration, add Appsvio Test Management to its permissions and set the callback URL to the address of the connection page.
-2. In GitHub create a fine-grained token for the repository with **Secrets** and **Variables** set to read and write.
-
-The page runs entirely in the browser and talks only to Atlassian and GitHub. Its source is in [`connect-page/`](connect-page/README.md).
+The page runs entirely in the browser and talks only to Atlassian. Its source is in [`connect-page/`](connect-page/README.md).
 
 ## Use the action
 
@@ -32,6 +24,9 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     steps:
       # ... run the tests so that they write JUnit XML reports ...
 
@@ -42,39 +37,36 @@ jobs:
           files: reports/junit.xml
           project-id: ${{ vars.ATM_PROJECT_ID }}
           issue-type-id: ${{ vars.ATM_TEST_EXECUTION_ISSUE_TYPE_ID }}
-          cloud-id: ${{ vars.ATM_CLOUD_ID }}
-          app-id: ${{ vars.ATM_APP_ID }}
-          env-id: ${{ vars.ATM_ENV_ID }}
-          client-id: ${{ secrets.ATM_CLIENT_ID }}
-          client-secret: ${{ secrets.ATM_CLIENT_SECRET }}
-          refresh-token: ${{ secrets.ATM_REFRESH_TOKEN }}
-          secrets-token: ${{ secrets.GH_SECRETS_TOKEN }}
+          connection: ${{ secrets.ATM_CONNECTION }}
 ```
 
-For each report the action creates an import in ATM, uploads the file, starts the import, waits for the result and writes a table to the job summary. The runner needs Node.js 22.12 or newer (add `actions/setup-node` before the step when the runner has an older one) and the GitHub CLI, which GitHub-hosted runners include.
+For each report the action creates an import in ATM, uploads the file, starts the import, waits for the result and writes a table to the job summary. The runner needs Node.js 22.12 or newer (add `actions/setup-node` before the step when the runner has an older one), the GitHub CLI and `unzip`; GitHub-hosted runners include them.
 
 ### Inputs
 
 | Input | Required | Description |
 | --- | --- | --- |
 | `files` | yes | JUnit XML report files, separated by spaces or new lines |
+| `connection` | yes | The value from the connection page, stored as a secret |
 | `test-execution-key` | no | Test execution to import into. Leave empty to create one per run |
 | `project-id`, `issue-type-id` | when creating | Numeric ids of the Jira project and of the test execution work type |
 | `summary` | no | Summary of the created test execution |
 | `add-missing-test-cases` | no | Add test cases the test execution does not contain yet (default `true`) |
 | `create-missing-test-cases` | no | Create Generic test cases for tests without a work item key (default `false`) |
 | `fail-on-not-imported` | no | Fail the step when some tests were not imported (default `false`) |
-| `cloud-id`, `app-id`, `env-id` | yes | Jira site, ATM app and ATM environment |
-| `client-id`, `client-secret`, `refresh-token` | yes | The OAuth 2.0 (3LO) integration and its refresh token |
-| `secrets-token` | no | GitHub token allowed to write repository secrets, used to store the rotated refresh token |
-| `refresh-token-secret-name` | no | Secret that holds the refresh token (default `ATM_REFRESH_TOKEN`) |
 
-### Refresh token rotation
+Instead of `connection` you can pass its parts separately: `cloud-id`, `app-id`, `env-id`, `client-id`, `client-secret` and `refresh-token`.
 
-Atlassian returns a new refresh token on every use and the old one stops working. The action stores the new token back into the `ATM_REFRESH_TOKEN` secret with `secrets-token`. Keep the `concurrency` group so that two runs never refresh at the same time, and use one refresh token per repository.
+### How the refresh token is kept
+
+Atlassian returns a new refresh token on every use and the old one stops working. The action stores the new one, encrypted with a key derived from the client secret, as a workflow artifact named `atm-refresh-token-…`, and the next run starts from the newest artifact. The `ATM_CONNECTION` secret is only the starting point and is never changed.
+
+- The job needs `permissions: actions: read` to find the artifact of the earlier run.
+- Keep the `concurrency` group so that two runs never refresh at the same time, and use one connection per repository.
+- Artifacts are kept for 90 days, or shorter when the repository or organization says so. After a longer break between runs, sign in on the connection page again and replace the secret.
 
 ## Repository layout
 
-- `action.yml`, `import.sh`, `atm.mjs` – the action; `atm.mjs` is a bundled build of the ATM CLI.
+- `action.yml`, `import.sh`, `state.mjs`, `atm.mjs` – the action; `atm.mjs` is a bundled build of the ATM CLI, `state.mjs` encrypts the stored refresh token.
 - `docs/` – the published connection page.
 - `connect-page/` – sources, build and tests of the connection page.

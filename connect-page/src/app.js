@@ -1,13 +1,14 @@
 import { buildAuthorizeUrl, exchangeCode, listSites } from './atlassian.js';
-import { checkAccess, saveSecrets, saveVariables } from './github.js';
+import { SECRET_NAME, encodeConnection } from './connection.js';
 
 const start = () => {
     byId('callback-url').textContent = redirectUri();
     byId('connect-form').addEventListener('submit', event => {
         event.preventDefault();
-        beginAuthorization(readForm()).catch(showError);
+        beginAuthorization(readForm());
     });
     byId('restart').addEventListener('click', restart);
+    byId('copy-value').addEventListener('click', copyValue);
     const query = new URLSearchParams(location.search);
     byId('installed-notice').hidden = !query.has(INSTALLATION_PARAM);
     PREFILLED_FIELDS.filter(field => query.has(field)).forEach(field => {
@@ -24,16 +25,10 @@ const start = () => {
     }
 };
 
-const beginAuthorization = async form => {
-    const [owner, repository] = form.repository.split('/');
-    if (!owner || !repository) {
-        throw new Error('Enter the repository as owner/name.');
-    }
-    setBusy(true);
-    await checkAccess({ owner, repository, token: form.githubToken }).finally(() => setBusy(false));
+const beginAuthorization = form => {
     const state = randomState();
     const cloudId = new URLSearchParams(location.search).get('cloudId') ?? undefined;
-    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ ...form, owner, repository, state, cloudId }));
+    sessionStorage.setItem(PENDING_KEY, JSON.stringify({ ...form, state, cloudId }));
     location.assign(buildAuthorizeUrl({ clientId: form.clientId, redirectUri: redirectUri(), state }));
 };
 
@@ -52,22 +47,8 @@ const resume = async (pending, code, state) => {
     }
     const site = await resolveSite(sites, pending.cloudId);
     setStep('step-site', 'done');
-    setStep('step-save', 'active');
-    const target = { owner: pending.owner, repository: pending.repository, token: pending.githubToken };
-    const secrets = await saveSecrets(target, {
-        ATM_CLIENT_ID: pending.clientId,
-        ATM_CLIENT_SECRET: pending.clientSecret,
-        ATM_REFRESH_TOKEN: tokens.refreshToken,
-        GH_SECRETS_TOKEN: pending.githubToken,
-    });
-    const variables = await saveVariables(target, {
-        ATM_CLOUD_ID: site.id,
-        ATM_APP_ID: pending.appId,
-        ATM_ENV_ID: pending.envId,
-    });
-    setStep('step-save', 'done');
     sessionStorage.removeItem(PENDING_KEY);
-    showDone({ ...pending, site, secrets, variables });
+    showDone(site, encodeConnection({ ...pending, refreshToken: tokens.refreshToken, cloudId: site.id }));
 };
 
 const resolveSite = (sites, expectedCloudId) => {
@@ -97,13 +78,20 @@ const chooseSite = sites =>
         show('site-view');
     });
 
-const showDone = ({ owner, repository, site, secrets, variables }) => {
-    byId('done-target').textContent = `${owner}/${repository}`;
+const showDone = (site, connection) => {
     byId('done-site').textContent = site.url;
-    byId('done-secrets').textContent = secrets.join(', ');
-    byId('done-variables').textContent = variables.join(', ');
+    byId('secret-name').textContent = SECRET_NAME;
+    byId('secret-value').value = connection;
     byId('workflow-snippet').textContent = WORKFLOW_SNIPPET;
     show('done-view');
+};
+
+const copyValue = async () => {
+    await navigator.clipboard.writeText(byId('secret-value').value);
+    byId('copy-value').textContent = 'Copied';
+    setTimeout(() => {
+        byId('copy-value').textContent = 'Copy value';
+    }, COPIED_LABEL_MS);
 };
 
 const showError = error => {
@@ -117,8 +105,7 @@ const restart = () => {
     location.assign(redirectUri());
 };
 
-const readForm = () =>
-    Object.fromEntries(FIELDS.map(field => [field, byId(field).value.trim()]));
+const readForm = () => Object.fromEntries(FIELDS.map(field => [field, byId(field).value.trim()]));
 
 const readPending = () => {
     const stored = sessionStorage.getItem(PENDING_KEY);
@@ -134,11 +121,6 @@ const setStep = (id, state) => {
     byId(id).dataset.state = state;
 };
 
-const setBusy = isBusy => {
-    byId('connect').disabled = isBusy;
-    byId('connect').textContent = isBusy ? 'Checking the repository…' : 'Connect';
-};
-
 const randomState = () =>
     Array.from(crypto.getRandomValues(new Uint8Array(STATE_BYTES)), byte => byte.toString(16).padStart(2, '0')).join('');
 
@@ -149,22 +131,26 @@ const byId = id => document.getElementById(id);
 const PENDING_KEY = 'atm-ci-connect';
 const INSTALLATION_PARAM = 'installation_id';
 const STATE_BYTES = 16;
-const FIELDS = ['clientId', 'clientSecret', 'repository', 'githubToken', 'appId', 'envId'];
+const COPIED_LABEL_MS = 2000;
+const FIELDS = ['clientId', 'clientSecret', 'appId', 'envId'];
 const PREFILLED_FIELDS = ['appId', 'envId'];
 const VIEWS = ['form-view', 'progress-view', 'site-view', 'done-view', 'error-view'];
-const WORKFLOW_SNIPPET = `- name: Upload results to ATM
-  if: always()
-  uses: DanielCAppsvio/atm-import-results@v1
-  with:
-    files: reports/junit.xml
-    project-id: \${{ vars.ATM_PROJECT_ID }}
-    issue-type-id: \${{ vars.ATM_TEST_EXECUTION_ISSUE_TYPE_ID }}
-    cloud-id: \${{ vars.ATM_CLOUD_ID }}
-    app-id: \${{ vars.ATM_APP_ID }}
-    env-id: \${{ vars.ATM_ENV_ID }}
-    client-id: \${{ secrets.ATM_CLIENT_ID }}
-    client-secret: \${{ secrets.ATM_CLIENT_SECRET }}
-    refresh-token: \${{ secrets.ATM_REFRESH_TOKEN }}
-    secrets-token: \${{ secrets.GH_SECRETS_TOKEN }}`;
+const WORKFLOW_SNIPPET = `jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      # ... run the tests so that they write a JUnit XML report ...
+
+      - name: Upload results to ATM
+        if: always()
+        uses: DanielCAppsvio/atm-import-results@v1
+        with:
+          files: reports/junit.xml
+          project-id: \${{ vars.ATM_PROJECT_ID }}
+          issue-type-id: \${{ vars.ATM_TEST_EXECUTION_ISSUE_TYPE_ID }}
+          connection: \${{ secrets.${SECRET_NAME} }}`;
 
 start();
