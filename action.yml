@@ -25,34 +25,32 @@ inputs:
   fail-on-not-imported:
     description: Fail the step when some tests were not imported
     default: 'false'
-  cloud-id:
-    description: Cloud id of the Jira site
-    required: true
-  app-id:
-    description: Id of the ATM Forge app
-    required: true
-  env-id:
-    description: Id of the ATM Forge environment
-    required: true
-  client-id:
-    description: Client id of the OAuth 2.0 (3LO) integration
-    required: true
-  client-secret:
-    description: Client secret of the OAuth 2.0 (3LO) integration
-    required: true
-  refresh-token:
-    description: Refresh token of the OAuth 2.0 (3LO) integration
-    required: true
-  secrets-token:
-    description: GitHub token allowed to write repository secrets. Atlassian rotates the refresh token on every use and this token stores the new one
+  connection:
+    description: The connection value created on the connection page (the ATM_CONNECTION secret). Replaces the separate connection inputs below
     required: false
-  refresh-token-secret-name:
-    description: Name of the repository secret that holds the refresh token
-    default: ATM_REFRESH_TOKEN
+  cloud-id:
+    description: Cloud id of the Jira site (not needed with connection)
+    required: false
+  app-id:
+    description: Id of the ATM Forge app (not needed with connection)
+    required: false
+  env-id:
+    description: Id of the ATM Forge environment (not needed with connection)
+    required: false
+  client-id:
+    description: Client id of the OAuth 2.0 (3LO) integration (not needed with connection)
+    required: false
+  client-secret:
+    description: Client secret of the OAuth 2.0 (3LO) integration (not needed with connection)
+    required: false
+  refresh-token:
+    description: Refresh token of the OAuth 2.0 (3LO) integration (not needed with connection)
+    required: false
 runs:
   using: composite
   steps:
-    - shell: bash
+    - id: import
+      shell: bash
       env:
         INPUT_FILES: ${{ inputs.files }}
         INPUT_TEST_EXECUTION_KEY: ${{ inputs.test-execution-key }}
@@ -62,13 +60,23 @@ runs:
         INPUT_ADD_MISSING_TEST_CASES: ${{ inputs.add-missing-test-cases }}
         INPUT_CREATE_MISSING_TEST_CASES: ${{ inputs.create-missing-test-cases }}
         INPUT_FAIL_ON_NOT_IMPORTED: ${{ inputs.fail-on-not-imported }}
-        INPUT_REFRESH_TOKEN_SECRET_NAME: ${{ inputs.refresh-token-secret-name }}
+        INPUT_CONNECTION: ${{ inputs.connection }}
         ATM_CLOUD_ID: ${{ inputs.cloud-id }}
         ATM_APP_ID: ${{ inputs.app-id }}
         ATM_ENV_ID: ${{ inputs.env-id }}
         ATM_CLIENT_ID: ${{ inputs.client-id }}
         ATM_CLIENT_SECRET: ${{ inputs.client-secret }}
         ATM_REFRESH_TOKEN: ${{ inputs.refresh-token }}
-        GH_TOKEN: ${{ inputs.secrets-token }}
+        GH_TOKEN: ${{ github.token }}
         ACTION_PATH: ${{ github.action_path }}
+        STATE_FILE_NAME: atm-refresh-token.json
       run: ${{ github.action_path }}/import.sh
+    # Atlassian replaces the refresh token on every use; without this step the next run would start from a token that no longer works.
+    - if: ${{ always() && steps.import.outputs.state-file != '' }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.import.outputs.state-name }}
+        path: ${{ steps.import.outputs.state-file }}
+        retention-days: 90
+        overwrite: true
+        if-no-files-found: error
