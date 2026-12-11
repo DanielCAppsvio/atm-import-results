@@ -1,9 +1,9 @@
 const ATM_APP_ID = 'c251ee22-e999-41d0-a169-ca6432b00b41';
 const ATM_ENV_ID = 'dee8ca2b-460b-4869-9bee-91918745a38f';
-const ATM_SCOPE_NAMES = ['read:test:custom', 'write:test:custom', 'read:configuration:custom', 'write:configuration:custom'];
 const atmScope = name => `${ATM_APP_ID}.${ATM_ENV_ID}:${name}`;
 
-export const SCOPES = ['read:forge-app:jira', ...ATM_SCOPE_NAMES.map(atmScope), 'offline_access'];
+export const SCOPES = ['offline_access', 'read:forge-app:jira'];
+const ATM_SERVICE_NAMESPACE = `${ATM_APP_ID}.${ATM_ENV_ID}`;
 
 export const REQUIRED_ATM_SCOPES = ['read:test:custom', 'write:test:custom'].map(atmScope);
 
@@ -12,6 +12,7 @@ export const missingAtmScopes = grantedScopes => REQUIRED_ATM_SCOPES.filter(scop
 export const buildAuthorizeUrl = ({ clientId, redirectUri, state }) => {
     const query = new URLSearchParams({
         audience: 'api.atlassian.com',
+        sns: ATM_SERVICE_NAMESPACE,
         client_id: clientId,
         scope: SCOPES.join(' '),
         redirect_uri: redirectUri,
