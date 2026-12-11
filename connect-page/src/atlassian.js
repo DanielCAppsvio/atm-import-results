@@ -8,6 +8,10 @@ export const SCOPES = [
     'offline_access',
 ];
 
+export const REQUIRED_ATM_SCOPES = ['read:test:custom', 'write:test:custom'];
+
+export const missingAtmScopes = grantedScopes => REQUIRED_ATM_SCOPES.filter(scope => !grantedScopes.includes(scope));
+
 export const buildAuthorizeUrl = ({ clientId, redirectUri, state }) => {
     const query = new URLSearchParams({
         audience: 'api.atlassian.com',
@@ -40,7 +44,7 @@ export const exchangeCode = async ({ clientId, clientSecret, code, redirectUri }
     if (!body.refresh_token) {
         throw new Error('Atlassian returned no refresh token. The integration must allow the offline_access scope.');
     }
-    return { refreshToken: body.refresh_token };
+    return { refreshToken: body.refresh_token, grantedScopes: (body.scope ?? '').split(' ').filter(Boolean) };
 };
 
 const AUTHORIZE_URL = 'https://auth.atlassian.com/authorize';

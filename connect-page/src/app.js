@@ -1,4 +1,4 @@
-import { buildAuthorizeUrl, exchangeCode } from './atlassian.js';
+import { buildAuthorizeUrl, exchangeCode, missingAtmScopes } from './atlassian.js';
 import { SECRET_NAME, encodeConnection } from './connection.js';
 
 const start = () => {
@@ -36,10 +36,14 @@ const resume = async (pending, code, state) => {
     const tokens = await exchangeCode({ ...pending, code, redirectUri: redirectUri() });
     setStep('step-token', 'done');
     sessionStorage.removeItem(PENDING_KEY);
-    showDone(encodeConnection({ ...pending, refreshToken: tokens.refreshToken }));
+    showDone(encodeConnection({ ...pending, refreshToken: tokens.refreshToken }), tokens.grantedScopes);
 };
 
-const showDone = connection => {
+const showDone = (connection, grantedScopes) => {
+    const missing = missingAtmScopes(grantedScopes);
+    byId('granted-scopes').textContent = grantedScopes.join(' ') || 'none';
+    byId('missing-scopes').textContent = missing.join(', ');
+    byId('scope-warning').hidden = missing.length === 0;
     byId('secret-name').textContent = SECRET_NAME;
     byId('secret-value').value = connection;
     byId('workflow-snippet').textContent = WORKFLOW_SNIPPET;

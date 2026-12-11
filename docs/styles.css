@@ -131,7 +131,8 @@ dd {
     margin: 0;
     word-break: break-word;
 }
-#error-message {
+#error-message,
+.warning {
     padding: 12px 16px;
     background: #ffeceb;
     border-radius: 6px;
