@@ -2,7 +2,14 @@ const ATM_APP_ID = 'c251ee22-e999-41d0-a169-ca6432b00b41';
 const ATM_ENV_ID = 'dee8ca2b-460b-4869-9bee-91918745a38f';
 const atmScope = name => `${ATM_APP_ID}.${ATM_ENV_ID}:${name}`;
 
-export const SCOPES = ['offline_access', 'read:forge-app:jira'];
+export const SCOPES = [
+    'read:forge-app:jira',
+    'offline_access',
+    'read:configuration:custom',
+    'read:test:custom',
+    'write:configuration:custom',
+    'write:test:custom',
+];
 const ATM_SERVICE_NAMESPACE = `${ATM_APP_ID}.${ATM_ENV_ID}`;
 
 export const REQUIRED_ATM_SCOPES = ['read:test:custom', 'write:test:custom'].map(atmScope);
