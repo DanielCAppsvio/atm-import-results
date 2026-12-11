@@ -4,7 +4,6 @@ export const SCOPES = [
     'write:test:custom',
     'read:configuration:custom',
     'write:configuration:custom',
-    'use:rest-api:custom',
     'offline_access',
 ];
 
