@@ -1,13 +1,11 @@
-export const SCOPES = [
-    'read:forge-app:jira',
-    'read:test:custom',
-    'write:test:custom',
-    'read:configuration:custom',
-    'write:configuration:custom',
-    'offline_access',
-];
+const ATM_APP_ID = 'c251ee22-e999-41d0-a169-ca6432b00b41';
+const ATM_ENV_ID = 'dee8ca2b-460b-4869-9bee-91918745a38f';
+const ATM_SCOPE_NAMES = ['read:test:custom', 'write:test:custom', 'read:configuration:custom', 'write:configuration:custom'];
+const atmScope = name => `${ATM_APP_ID}.${ATM_ENV_ID}:${name}`;
 
-export const REQUIRED_ATM_SCOPES = ['read:test:custom', 'write:test:custom'];
+export const SCOPES = ['read:forge-app:jira', ...ATM_SCOPE_NAMES.map(atmScope), 'offline_access'];
+
+export const REQUIRED_ATM_SCOPES = ['read:test:custom', 'write:test:custom'].map(atmScope);
 
 export const missingAtmScopes = grantedScopes => REQUIRED_ATM_SCOPES.filter(scope => !grantedScopes.includes(scope));
 
